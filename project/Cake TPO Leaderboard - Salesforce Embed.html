@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cake TPO · Salesforce embed preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --sf-bg: #F3F3F3;
+      --sf-card: #FFFFFF;
+      --sf-border: #DDDBDA;
+      --sf-ink: #080707;
+      --sf-ink-2: #3E3E3C;
+      --sf-ink-3: #706E6B;
+      --sf-link: #0176D3;
+      --mint: #6DEBCE;
+    }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--sf-bg);
+      font-family: "Inter", system-ui, sans-serif;
+      color: var(--sf-ink);
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 40px 32px 64px;
+    }
+
+    /* Page header */
+    .page-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 28px;
+    }
+    .page-head__left { display: flex; flex-direction: column; gap: 8px; }
+    .page-head__eyebrow {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.22em;
+      text-transform: uppercase; color: var(--sf-ink-3);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .page-head__eyebrow::before {
+      content: ""; width: 8px; height: 8px; border-radius: 50%;
+      background: var(--mint); box-shadow: 0 0 10px rgba(109,235,206,0.6);
+    }
+    .page-head__title {
+      font-size: 28px; font-weight: 800; letter-spacing: -0.01em;
+      margin: 0; color: var(--sf-ink);
+    }
+    .page-head__sub {
+      font-size: 14px; color: var(--sf-ink-3); max-width: 640px;
+      line-height: 1.5;
+    }
+    .page-head__right {
+      display: flex; gap: 10px; align-items: center;
+      padding-top: 6px;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--sf-border);
+      background: var(--sf-card);
+      font-size: 12px; font-weight: 700; color: var(--sf-ink-2);
+    }
+    .pill__dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: #2E844A;
+    }
+
+    /* Embed container — what the user actually drops into SF */
+    .embed {
+      background: var(--sf-card);
+      border: 1px solid var(--sf-border);
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.04), 0 0 0 1px rgba(0,0,0,0.02);
+      overflow: hidden;
+      position: relative;
+    }
+    .embed__label {
+      position: absolute; top: -10px; left: 16px;
+      background: var(--sf-bg);
+      padding: 0 10px;
+      font-size: 10px; font-weight: 800; letter-spacing: 0.22em;
+      text-transform: uppercase; color: var(--sf-ink-3);
+      z-index: 2;
+    }
+    .embed__frame {
+      width: 100%;
+      height: 800px;
+      border: 0;
+      display: block;
+      background: #fff;
+    }
+
+    /* Dimensions readout */
+    .dims {
+      margin-top: 18px;
+      display: flex; justify-content: space-between;
+      font-size: 12px; color: var(--sf-ink-3);
+      font-weight: 600;
+    }
+    .dims span b { color: var(--sf-ink-2); font-weight: 700; }
+
+    /* Embed-code card */
+    .code {
+      margin-top: 44px;
+      background: var(--sf-card);
+      border: 1px solid var(--sf-border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .code__head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--sf-border);
+      display: flex; align-items: center; justify-content: space-between;
+      background: #FAFAF9;
+    }
+    .code__title {
+      font-size: 13px; font-weight: 700; color: var(--sf-ink);
+    }
+    .code__hint {
+      font-size: 11px; color: var(--sf-ink-3); font-weight: 600;
+    }
+    .code__body {
+      padding: 16px 18px;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: #1B3B5F;
+      background: #FBFCFD;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .code__body .tag { color: #7F5AD3; }
+    .code__body .attr { color: #C23934; }
+    .code__body .str { color: #2E844A; }
+    .code__body .comment { color: var(--sf-ink-3); font-style: italic; }
+
+    /* Notes */
+    .notes {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .note {
+      background: var(--sf-card);
+      border: 1px solid var(--sf-border);
+      border-radius: 8px;
+      padding: 18px;
+    }
+    .note__label {
+      font-size: 10px; font-weight: 800; letter-spacing: 0.22em;
+      text-transform: uppercase; color: var(--sf-ink-3);
+      margin-bottom: 10px;
+    }
+    .note__title {
+      font-size: 14px; font-weight: 700; color: var(--sf-ink);
+      margin-bottom: 6px;
+    }
+    .note__body {
+      font-size: 13px; color: var(--sf-ink-2); line-height: 1.55;
+    }
+    .note__body code {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      background: #F3F3F3;
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-size: 12px;
+      color: #1B3B5F;
+    }
+
+    /* Tabs on the preview to toggle Leaderboard / Scorecard */
+    .view-tabs {
+      display: inline-flex;
+      padding: 4px;
+      background: var(--sf-card);
+      border: 1px solid var(--sf-border);
+      border-radius: 999px;
+      gap: 4px;
+    }
+    .view-tab {
+      appearance: none; border: 0; background: transparent;
+      padding: 8px 16px;
+      font-family: inherit;
+      font-size: 12px; font-weight: 700;
+      color: var(--sf-ink-3);
+      border-radius: 999px;
+      cursor: pointer;
+      letter-spacing: 0.02em;
+    }
+    .view-tab.is-active {
+      background: var(--sf-ink);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="page-head">
+      <div class="page-head__left">
+        <div class="page-head__eyebrow">Cake TPO · Salesforce embed preview</div>
+        <h1 class="page-head__title">AE Leaderboard — dashboard component</h1>
+        <div class="page-head__sub">
+          Drop this into a Salesforce dashboard as an external URL component, a Visualforce page, or a Lightning Web Component wrapping an <code>&lt;iframe&gt;</code>. Renders at the dashboard tile's native width, ~800px tall.
+        </div>
+      </div>
+      <div class="page-head__right">
+        <div class="view-tabs" role="tablist">
+          <button class="view-tab is-active" data-view="board">Leaderboard</button>
+          <button class="view-tab" data-view="scorecard">My Scorecard</button>
+        </div>
+        <div class="pill"><span class="pill__dot"></span> Connected</div>
+      </div>
+    </header>
+
+    <div class="embed">
+      <div class="embed__label">Dashboard component · 1200×800</div>
+      <iframe id="sf-embed" class="embed__frame" src="Cake TPO Leaderboard.html#sf-embed" title="Cake TPO Leaderboard"></iframe>
+    </div>
+
+    <div class="dims">
+      <span>Rendering at <b id="dims-w">—</b> wide × <b>800px</b> tall</span>
+      <span>Cake brand · light theme · standard density</span>
+    </div>
+
+    <div class="code">
+      <div class="code__head">
+        <div class="code__title">Embed snippet</div>
+        <div class="code__hint">Dashboard → + Component → Rich Text / Web tab</div>
+      </div>
+      <div class="code__body"><span class="comment">&lt;!-- Salesforce Lightning dashboard: External URL component --&gt;</span>
+<span class="tag">&lt;iframe</span>
+  <span class="attr">src</span>=<span class="str">"https://tpo.cake.com/leaderboard?view=board&amp;theme=light"</span>
+  <span class="attr">width</span>=<span class="str">"100%"</span>
+  <span class="attr">height</span>=<span class="str">"800"</span>
+  <span class="attr">frameborder</span>=<span class="str">"0"</span>
+  <span class="attr">allow</span>=<span class="str">"fullscreen"</span>
+  <span class="attr">title</span>=<span class="str">"Cake TPO AE Leaderboard"</span><span class="tag">&gt;&lt;/iframe&gt;</span></div>
+    </div>
+
+    <div class="notes">
+      <div class="note">
+        <div class="note__label">01 · Component type</div>
+        <div class="note__title">Dashboard external URL</div>
+        <div class="note__body">Add as a <i>Web Page</i> component on any Lightning dashboard. Pass <code>?view=board</code> or <code>?view=scorecard</code> in the URL to lock the default tab. Users can still toggle inside.</div>
+      </div>
+      <div class="note">
+        <div class="note__label">02 · Per-rep scorecard</div>
+        <div class="note__title">Auto-detect the rep</div>
+        <div class="note__body">Pass the running user's name from SF with <code>?me={!$User.FullName}</code> so the My Scorecard tab lands on the right AE — no dropdown needed.</div>
+      </div>
+      <div class="note">
+        <div class="note__label">03 · Refresh cadence</div>
+        <div class="note__title">Refreshes with the dashboard</div>
+        <div class="note__body">The embed re-fetches on every dashboard refresh. For live-updating standalone displays (sales-floor TV), use the dedicated TV preview — it polls independently.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Force the embedded app to light theme, non-TV mode, Cake branding intact.
+    const SF_TWEAKS = {
+      theme: "light",
+      tvMode: false,
+      podiumMode: "funded",
+      rankBy: "volume",
+      meName: "Andre Yerkanyan",
+      showPodium: true,
+      showTicker: true,
+      autoRotate: false
+    };
+    try { localStorage.setItem('cake-tweaks', JSON.stringify(SF_TWEAKS)); } catch(e) {}
+
+    // Tab toggle — writes the target view into localStorage and reloads the iframe
+    const frame = document.getElementById('sf-embed');
+    const tabs = document.querySelectorAll('.view-tab');
+    tabs.forEach(t => {
+      t.addEventListener('click', () => {
+        tabs.forEach(x => x.classList.remove('is-active'));
+        t.classList.add('is-active');
+        const v = t.dataset.view;
+        try { localStorage.setItem('cake-view', v); } catch(e) {}
+        frame.src = 'Cake TPO Leaderboard.html?v=' + Date.now() + '#sf-embed';
+      });
+    });
+    // Initial view
+    try { localStorage.setItem('cake-view', 'board'); } catch(e) {}
+
+    // Dims readout
+    function updateDims() {
+      const w = frame.getBoundingClientRect().width;
+      document.getElementById('dims-w').textContent = Math.round(w) + 'px';
+    }
+    window.addEventListener('resize', updateDims);
+    frame.addEventListener('load', updateDims);
+    updateDims();
+  </script>
+</body>
+</html>
