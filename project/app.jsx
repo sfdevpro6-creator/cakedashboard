@@ -497,14 +497,25 @@ function Tweaks({ open, setOpen, state, set, aes }) {
 // ---------- App ----------
 function App() {
   const [state, setState] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
     try {
       const saved = JSON.parse(localStorage.getItem('cake-tweaks') || '{}');
-      return { ...TWEAK_DEFAULTS, ...saved };
+      const base = { ...TWEAK_DEFAULTS, ...saved };
+      // ?me=Name supports SF merge field {!$User.FullName} for auto-detecting the rep
+      const meParam = params.get('me');
+      if (meParam) base.meName = decodeURIComponent(meParam);
+      return base;
     } catch { return TWEAK_DEFAULTS; }
   });
-  const [view, setView] = useState(() => localStorage.getItem('cake-view') || 'board');
+  const [view, setView] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    const urlView = params.get('view');
+    if (urlView === 'board' || urlView === 'scorecard') return urlView;
+    return localStorage.getItem('cake-view') || 'board';
+  });
   const [tweaksOpen, setTweaksOpen] = useState(false);
   const [tweaksAvailable, setTweaksAvailable] = useState(true);
+  const [liveData, setLiveData] = useState(null);
 
   const set = (k, v) => setState(s => {
     const next = { ...s, [k]: v };
@@ -519,9 +530,18 @@ function App() {
     const onMsg = (e) => {
       if (e.data?.type === '__activate_edit_mode') setTweaksAvailable(true);
       if (e.data?.type === '__deactivate_edit_mode') { setTweaksAvailable(false); setTweaksOpen(false); }
+      // Live data from the LWC host (Salesforce Apex -> postMessage bridge)
+      if (e.data?.type === 'cake-data' && e.data.payload) {
+        setLiveData({
+          aes: e.data.payload.aes,
+          goals: e.data.payload.teamGoals
+        });
+      }
     };
     window.addEventListener('message', onMsg);
     try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch {}
+    // Tell the LWC host we're mounted and ready to receive data
+    try { window.parent.postMessage({ type: 'cake-ready' }, '*'); } catch {}
     return () => window.removeEventListener('message', onMsg);
   }, []);
 
@@ -539,8 +559,9 @@ function App() {
     return () => clearInterval(id);
   }, [state.autoRotate]);
 
-  const aes = window.AE_DATA;
-  const goals = window.TEAM_GOALS;
+  // Prefer live data from the SF host (via postMessage); fall back to mock for standalone.
+  const aes = liveData?.aes || window.AE_DATA;
+  const goals = liveData?.goals || window.TEAM_GOALS;
 
   const rootClass = [
     state.theme === 'dark' ? 'theme-dark' : '',
